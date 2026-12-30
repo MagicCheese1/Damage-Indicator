@@ -19,7 +19,7 @@ import io.github.magiccheese1.damageindicator.packetManager.PacketManager1_21_R4
 import io.github.magiccheese1.damageindicator.packetManager.PacketManager1_21_R5;
 import io.github.magiccheese1.damageindicator.packetManager.PacketManager1_21_R6;
 import io.github.magiccheese1.damageindicator.packetManager.PacketManager1_21_R7;
-import org.bukkit.Bukkit;
+import io.github.magiccheese1.damageindicator.packetManager.PacketManager26_R1;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -57,14 +57,7 @@ public class DamageIndicatorImpl extends JavaPlugin implements DamageIndicator {
         // Register Command
         getCommand("damageindicator").setExecutor(new CommandReload(this));
 
-        // Get current minecraft version
-        final String serverName = Bukkit.getServer().getClass().getPackage().getName();
-        String serverVersion = null;
-        if (!serverName.contains(".")) {
-            serverVersion = serverName.split("\\.")[3].trim();
-        } else {
-            serverVersion = Bukkit.getServer().getBukkitVersion().split("-")[0].trim();
-        }
+        final String serverVersion = minecraftVersion(getServer().getBukkitVersion());
         switch (serverVersion) {
             case "1.17", "1.17.1" -> packetManager = new PacketManager1_17_R1();
             case "1.18", "1.18.1", "1.18.2" -> packetManager = new PacketManager1_18_R1();
@@ -82,13 +75,20 @@ public class DamageIndicatorImpl extends JavaPlugin implements DamageIndicator {
             case "1.21.6", "1.21.7", "1.21.8", "1.21.9" -> packetManager = new PacketManager1_21_R5();
             case "1.21.10" -> packetManager = new PacketManager1_21_R6();
             case "1.21.11" -> packetManager = new PacketManager1_21_R7();
+            case "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1" ->
+                packetManager = new PacketManager26_R1();
 
-            default -> throw new RuntimeException("Failed to create version specific server accessor");
+            default -> throw new IllegalStateException("Unsupported Minecraft version " + serverVersion);
         }
         getLogger().info(String.format("Using server version accessor for %s", serverVersion));
         getServer().getPluginManager().registerEvents(new BukkitEventListener(this), this);
 
         getServer().getServicesManager().register(DamageIndicator.class, this, this, ServicePriority.Normal);
+    }
+
+    static String minecraftVersion(String bukkitVersion) {
+        // Spigot appends -R0.1-SNAPSHOT and Paper 26.x appends .build.<number>-<status>.
+        return bukkitVersion.split("-|\\.build\\.", 2)[0].trim();
     }
 
     private static Location findLocation(LivingEntity entity) {

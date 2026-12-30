@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":NMS:1_21_R5"))
     implementation(project(":NMS:1_21_R6"))
     implementation(project(":NMS:1_21_R7"))
+    implementation(project(":NMS:26_R1"))
 
 
     testImplementation("junit:junit:4.13.1")
@@ -35,6 +36,11 @@ tasks {
         useJUnit()
     }
     shadowJar {
+        // The NMS modules rewrite their jar in place (Mojang -> Spigot names) with their "remap" task.
+        // Without this the jars could be bundled before being remapped, breaking the plugin on Spigot.
+        rootProject.subprojects.filter { it.path.startsWith(":NMS:") }.forEach { nms ->
+            dependsOn(nms.tasks.matching { it.name == "remap" })
+        }
         relocate("com.tchristofferson.ConfigUpdater", "io.github.magiccheese1.damageindicator.ConfigUpdater")
     }
     build {
